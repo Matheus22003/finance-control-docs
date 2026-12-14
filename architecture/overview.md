@@ -9,7 +9,7 @@ exposta à aplicação e o único componente que emite e valida JWT.
 ```mermaid
 flowchart LR
     Web["Angular SPA"] -->|"HTTPS /api/v1"| BFF["BFF .NET 10"]
-    Mobile["Futuros apps iOS/Android"] -.->|"HTTPS /api/v1"| BFF
+    Mobile["Cliente mobile Expo"] -->|"HTTPS /api/v1"| BFF
     BFF -->|"HTTP tipado"| Finance["Finance Service\nJava 21"]
     BFF -->|"HTTP tipado"| Debt["Debt Service\n.NET 10"]
     BFF -->|"OpenAI-compatible API"| AI["Groq ou provider configurável"]
