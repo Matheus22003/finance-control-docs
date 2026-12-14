@@ -1,98 +1,107 @@
-# Finance Control — Documentação
+# Finance Control
 
-Documentação central do Finance Control, uma aplicação de controle financeiro
-pessoal, dívidas compartilhadas entre pessoas e análise assistida por IA.
+[English](README.md) · [Português (Brasil)](README.pt-BR.md)
 
-## Estado do projeto
+Personal finance and shared expenses connected through one public API. Finance Control combines an Angular web client and an Expo mobile client with a .NET Backend for Frontend (BFF) and independent Finance and Debt services. This repository is the entry point to its architecture, decisions, contracts and operations.
 
-A versão estável atual é a `v1.1.0`. O MVP web possui autenticação, finanças,
-dívidas, amizades, grupos, notificações in-app, e-mail e Web Push, dashboard,
-relatórios exportáveis e análise por IA. O ambiente público usa Vercel, ZimaOS, zrok e três PostgreSQL
-Neon, com CI, deploy automático, observabilidade e restauração ensaiada.
+[Web demo](https://finance-control-frontend-gamma.vercel.app/) · [Architecture](architecture/overview.md) · [Demo guide](portfolio/interview-guide.md)
 
-## Repositórios
+The demo page is reachable publicly; this does not verify sign-in or every external integration. Use the local environment for a reproducible walkthrough.
 
-| Repositório | Responsabilidade |
-|---|---|
-| [finance-control-frontend](https://github.com/Matheus22003/finance-control-frontend) | Angular SPA; consome somente o BFF |
-| [finance-control-bff](https://github.com/Matheus22003/finance-control-bff) | Autenticação, autorização, agregação, SignalR e IA |
-| [finance-control-finance-service](https://github.com/Matheus22003/finance-control-finance-service) | Receitas, despesas, categorias, orçamentos, recorrências e metas |
-| [finance-control-debt-service](https://github.com/Matheus22003/finance-control-debt-service) | Pessoas, amizades, grupos, dívidas, pagamentos e liquidação simplificada |
-| [finance-control-mobile](https://github.com/Matheus22003/finance-control-mobile) | App nativo React Native + Expo para Android/iOS |
-| [finance-control-infra](https://github.com/Matheus22003/finance-control-infra) | Docker Compose, redes, bancos e CI de integração |
-| [finance-control-docs](https://github.com/Matheus22003/finance-control-docs) | Arquitetura, API contracts, operação, qualidade, roadmap e releases |
+## Capabilities
 
-## Como navegar
+- Personal income and expenses, categories, budgets, recurring transactions, goals and contributions, income/expense conversion, trends and cash-flow projections.
+- People, friendships and groups, shared expenses and shares, payments and confirmations, change history and simplified settlement plans.
+- Account and session management, persistent notifications, reports and CSV export.
+- Deterministic financial calculations and optional AI-assisted explanations through the BFF.
 
-```text
-finance-control-docs       ← decisões, contratos e operação
-            │
-            ├── finance-control-frontend  ← cliente web Angular
-            ├── finance-control-mobile    ← cliente nativo Expo
-            ├── finance-control-bff        ← única API pública
-            │       ├── finance-control-finance-service
-            │       └── finance-control-debt-service
-            └── finance-control-infra      ← Compose, staging e deploy
+These are implementation areas, not a claim of identical coverage on every client or successful delivery through every provider. Each repository owns its implementation and tests.
+
+## Architecture
+
+Clients call only the BFF API at `/api/v1`. The BFF owns authentication and authorization; each service owns its database. Clients never connect directly to Finance, Debt, databases or AI providers.
+
+```mermaid
+flowchart LR
+  Web["Angular web"] -->|"HTTPS /api/v1"| BFF["ASP.NET Core BFF"]
+  Mobile["Expo mobile"] -->|"HTTPS /api/v1"| BFF
+  BFF --> Finance["Finance · Java / Spring Boot"]
+  BFF --> Debt["Debt · ASP.NET Core"]
+  BFF --> BffDB[("PostgreSQL · BFF")]
+  Finance --> FinanceDB[("PostgreSQL · Finance")]
+  Debt --> DebtDB[("PostgreSQL · Debt")]
+  BFF --> AI["Optional AI provider"]
 ```
 
-Regra central: web e mobile chamam somente o BFF por `/api/v1`; Finance Service,
-Debt Service e bancos permanecem internos e isolados.
+The diagram describes boundaries, independently of database hosting. Read the [architecture overview](architecture/overview.md), [API contracts](api/README.md), [notifications](architecture/notifications.md) and [reports](architecture/reports.md).
 
-## Navegação
+## Repositories
 
-- [Visão de arquitetura](architecture/overview.md)
-- [Decisões e regras arquiteturais](architecture/decisions.md)
-- [ADR 0001 — Staging com custo zero](architecture/adr/0001-staging-platform.md)
-- [ADR 0002 — Staging público com Vercel e ZimaOS](architecture/adr/0002-zimaos-vercel-staging.md)
-- [ADR 0003 — Notificações multicanal](architecture/adr/0003-multichannel-notifications.md)
-- [Arquitetura de notificações](architecture/notifications.md)
-- [Relatórios e histórico analítico](architecture/reports.md)
-- [Contratos de API](api/README.md)
-- [Execução local](development/local-setup.md)
-- [Git Flow e implantação](development/deployment-flow.md)
-- [Plano de implantação do staging com custo zero](development/staging-rollout.md)
-- [Estratégia de testes](quality/testing.md)
-- [Manual operacional — comece por aqui](operations/operations-handbook.md)
-- [Runbook operacional](operations/runbook.md)
-- [Guia do servidor ZimaOS](operations/zimaos-guide.md)
-- [Observabilidade](operations/observability.md)
-- [Backup e restauração](operations/backup-restore.md)
-- [Guia para entrevistas e demonstrações](portfolio/interview-guide.md)
-- [Checklist da versão 0.1.0](releases/v0.1.0.md)
-- [Checklist da versão 1.0.0-mvp](releases/v1.0.0-mvp.md)
-- [Release 1.1.0 — Notificações completas](releases/v1.1.0.md)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+| Repository | Responsibility |
+|---|---|
+| [Frontend](https://github.com/Matheus22003/finance-control-frontend) | Angular web client, consuming only the BFF |
+| [Mobile](https://github.com/Matheus22003/finance-control-mobile) | React Native/Expo client with Android and iOS targets |
+| [BFF](https://github.com/Matheus22003/finance-control-bff) | Identity, aggregation, notifications and AI integration |
+| [Finance](https://github.com/Matheus22003/finance-control-finance-service) | Personal finance domain |
+| [Debt](https://github.com/Matheus22003/finance-control-debt-service) | Shared-expense domain |
+| [Infrastructure](https://github.com/Matheus22003/finance-control-infra) | Compose, networks and deployment tooling |
+| [Documentation](https://github.com/Matheus22003/finance-control-docs) | Architecture, contracts, decisions and operations |
 
-## Stack do MVP
+## Stack and trade-offs
 
-- Angular `22.1.0`, TypeScript `6.0.2` e Node.js `26.4.0`;
-- .NET SDK `10.0.301` e runtime ASP.NET Core `10.0.10`;
-- Java `21`, Spring Boot `4.0.3` e Maven `3.9.12`;
-- PostgreSQL `17.10` com um banco exclusivo por serviço;
-- Docker Compose, OpenAPI `3.1`, Swagger UI, Scalar e Playwright `1.62.1`.
-- React Native, Expo SDK `57`, Expo Router e Vitest no cliente mobile.
+Angular 22.2.6 / TypeScript; Expo 58 / React Native 0.88.1; .NET 10; Java 21 / Spring Boot 4.0.3; PostgreSQL 17; Docker Compose; OpenAPI. Exact dependency versions belong to each repository manifest and lockfile. Configured Android/iOS targets do not establish device validation or store publication.
 
-## Início rápido
+| Decision | Benefit | Constraint |
+|---|---|---|
+| One public BFF | Shared identity and client-facing contracts | Availability and aggregation depend on this service |
+| Separate databases | Domain ownership and schema isolation | Cross-service workflows require coordination |
+| REST state and notification hints | Clients can reread authoritative data after reconnecting | Transport and delivery require separate checks |
+| Domain calculations before AI | Financial numbers come from application logic | External explanations still need provider configuration and failure handling |
+| Self-hosted application infrastructure | Control over resources and deployment | Backup, updates and recovery remain operational work |
 
-Com os seis repositórios lado a lado:
+See [architectural rules](architecture/decisions.md) and the ADRs for [original staging](architecture/adr/0001-staging-platform.md), [Vercel/ZimaOS staging](architecture/adr/0002-zimaos-vercel-staging.md) and [notification channels](architecture/adr/0003-multichannel-notifications.md). Historical ADRs and release notes are not a live deployment inventory.
+
+## Run locally
+
+Install Git, Docker with Compose and PowerShell. Clone these five repositories into sibling folders: `finance-control-frontend`, `finance-control-bff`, `finance-control-finance-service`, `finance-control-debt-service` and `finance-control-infra`. Mobile and docs are separate companions. Starting inside this docs checkout:
 
 ```powershell
-Set-Location ..\finance-control-infra
-Copy-Item .env.example .env
+Set-Location ../finance-control-infra
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker compose config --quiet
 docker compose up --build --detach --wait
 ```
 
-A aplicação estará em `http://localhost:4200`, o BFF em
-`http://localhost:8080` e o Mailpit em `http://localhost:8025`.
+Open web at `http://localhost:4200`, BFF at `http://localhost:8080` and Mailpit at `http://localhost:8025`. Example settings and seeded accounts are for local development only. Keep real credentials out of Git. The default mock AI provider needs no paid service. Follow [local setup](development/local-setup.md) and the infrastructure README. Stop containers while retaining data with `docker compose down`.
 
-Credenciais demonstrativas:
+## Tests and CI
 
-```text
-demo@financecontrol.local
-ChangeMe123!
+This repository checks local Markdown links in [CI](.github/workflows/ci.yml). From its root, run:
+
+```powershell
+powershell -NoProfile -File ./scripts/Test-Documentation.ps1
 ```
 
-Consulte [Execução local](development/local-setup.md) para configuração da IA,
-testes e encerramento seguro do ambiente.
+CI invokes the same script with PowerShell Core (`pwsh`). The validator checks local paths, not external availability, heading fragments, language parity, Mermaid rendering or application behavior. Application workflows separately run web tests/build and Playwright, .NET tests, Maven verification, mobile type checking/tests/Android bundle export, and integrated Compose/E2E. H2 and EF InMemory alone do not prove PostgreSQL behavior; an Android bundle is not an installed APK or an iOS/push smoke test. See [testing strategy](quality/testing.md).
+
+## Deployment and operations
+
+The documented public path is Vercel → zrok → Caddy on ZimaOS → BFF; Finance and Debt remain internal. Local Compose and hosted environments use different database configuration. Consult configuration and operational evidence before changing a deployment. Image publication, green CI and deployment are distinct events. Same-host backups do not protect against losing that host.
+
+- [Deployment flow](development/deployment-flow.md)
+- [Historical staging rollout](development/staging-rollout.md)
+- [Operations handbook](operations/operations-handbook.md)
+- [Runbook](operations/runbook.md)
+- [ZimaOS guide](operations/zimaos-guide.md)
+- [Observability](operations/observability.md)
+- [Backup and restore](operations/backup-restore.md)
+
+## Documentation and history
+
+Both READMEs share scope, examples and diagrams. Linked technical guides are currently in Portuguese and include historical deployment decisions; read them in context. Update both languages in the same PR.
+
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)
+- [Release 0.1.0](releases/v0.1.0.md)
+- [Release 1.0.0 MVP](releases/v1.0.0-mvp.md)
+- [Release 1.1.0](releases/v1.1.0.md)
