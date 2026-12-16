@@ -1,117 +1,117 @@
-# Retrospectiva e processo de promoÃ§Ã£o do runtime
+# Retrospectiva e processo de promoção do runtime
 
 **Data:** 2026-12-15/16  
-**Escopo:** promoÃ§Ã£o conjunta do BFF, Finance Service e Debt Service no ZimaOS  
-**Estado desta retrospectiva:** proposta operacional; nÃ£o executa promoÃ§Ã£o nem altera o host
+**Escopo:** promoção conjunta do BFF, Finance Service e Debt Service no ZimaOS  
+**Estado desta retrospectiva:** proposta operacional; não executa promoção nem altera o host
 
 ## Resumo executivo
 
-O ensaio isolado r4 passou a ida dos trÃªs digests `main` e o retorno aos trÃªs
-digests produtivos, com saÃºde, leituras permitidas e dados isolados preservados.
-A produÃ§Ã£o, porÃ©m, continua **NO-GO**: a barreira do worker sÃ³ foi demonstrada
-desconectando o BFF isolado do banco, e o executor restrito ainda nÃ£o aplica nem
-retorna os trÃªs serviÃ§os usando exclusivamente o staging protegido.
+O ensaio isolado r4 passou a ida dos três digests `main` e o retorno aos três
+digests produtivos, com saúde, leituras permitidas e dados isolados preservados.
+A produção, porém, continua **NO-GO**: a barreira do worker só foi demonstrada
+desconectando o BFF isolado do banco, e o executor restrito ainda não aplica nem
+retorna os três serviços usando exclusivamente o staging protegido.
 
-O problema principal nÃ£o foi uma Ãºnica falha tÃ©cnica. Foi a falta de um contrato
-Ãºnico entre endereÃ§o, staging, preflight, executor, evidÃªncia e continuidade da
-tarefa. A prÃ³xima subida deve ser dirigida por um manifesto imutÃ¡vel, nÃ£o por
+O problema principal não foi uma única falha técnica. Foi a falta de um contrato
+único entre endereço, staging, preflight, executor, evidência e continuidade da
+tarefa. A próxima subida deve ser dirigida por um manifesto imutável, não por
 comandos montados durante a janela.
 
 ## O que travou e o aprendizado
 
-| OcorrÃªncia | Impacto observado | Aprendizado | Controle permanente |
+| Ocorrência | Impacto observado | Aprendizado | Controle permanente |
 |---|---|---|---|
-| IP LAN mudou depois de uma queda | O caminho SSH deixou de ser previsÃ­vel e a operaÃ§Ã£o perdeu tempo antes de comeÃ§ar | EndereÃ§o de operaÃ§Ã£o Ã© uma dependÃªncia do release | Reserva DHCP, nome DNS local estÃ¡vel, teste de resoluÃ§Ã£o/SSH no inÃ­cio do preflight e registro do endereÃ§o observado |
-| Instalador usou destino inexistente | A transferÃªncia falhou antes da instalaÃ§Ã£o, com diagnÃ³stico tardio | Upload e instalaÃ§Ã£o sÃ£o fases distintas | Criar e validar o diretÃ³rio temporÃ¡rio, enviar, comparar checksum, validar permissÃµes e sÃ³ entÃ£o executar |
-| ValidaÃ§Ã£o de ancestrais bloqueou `/DATA/AppData` | O status e as aÃ§Ãµes de mudanÃ§a ficaram misturados; relaxar a validaÃ§Ã£o seria inseguro | ConfianÃ§a do caminho deve ser um gate explÃ­cito | Staging root-only dedicado, ancestrais verificados antes da janela, `status` somente leitura separado de aÃ§Ãµes mutÃ¡veis |
-| Staging nÃ£o materializou o Caddyfile | O Compose referenciava um bind que nÃ£o tinha sido copiado e verificado | Todo arquivo referenciado precisa estar no manifesto | Manifesto com `.env`, Compose, Caddyfile e hashes; cÃ³pia atÃ´mica; `compose config` e validaÃ§Ã£o do bind antes de qualquer `up` |
-| Worker nÃ£o possui pausa nativa | Bloquear SMTP nÃ£o impede claim, lease, tentativa ou retry da outbox | Egress bloqueado nÃ£o equivale a fila congelada | Barreira fail-closed que preserve o BFF funcional, impeÃ§a claim e sobreviva a restart; comparaÃ§Ã£o de todas as colunas da outbox |
-| Executor divergiu do staging | O staging protegido estava vÃ¡lido, mas o dispatcher apontava para outro caminho e nÃ£o tinha promoÃ§Ã£o/rollback conjunto | ConfiguraÃ§Ã£o e executor precisam consumir a mesma fonte | Executor root-only recebe apenas `release_id`/manifesto validado, fixa seis digests e rejeita tags, caminhos livres e dependÃªncias implÃ­citas |
-| Tarefas cancelaram ou morreram na fila | O trabalho foi retomado vÃ¡rias vezes, com risco de repetir efeitos ou perder o ponto exato | Continuidade Ã© parte da seguranÃ§a operacional | Ledger durÃ¡vel de tarefas, checkpoints, heartbeat, dono, `resume` idempotente e encerramento explÃ­cito com motivo |
-| Harness e probes tiveram erros prÃ³prios | DiagnÃ³sticos de formato, digest e restore consumiram ciclos antes do ensaio Ãºtil | O preflight precisa testar seus prÃ³prios instrumentos | Testes unitÃ¡rios do harness, fixtures sanitizadas, validaÃ§Ã£o de schema e execuÃ§Ã£o em modo sem mutaÃ§Ã£o antes do ensaio |
+| IP LAN mudou depois de uma queda | O caminho SSH deixou de ser previsível e a operação perdeu tempo antes de começar | Endereço de operação é uma dependência do release | Reserva DHCP, nome DNS local estável, teste de resolução/SSH no início do preflight e registro do endereço observado |
+| Instalador usou destino inexistente | A transferência falhou antes da instalação, com diagnóstico tardio | Upload e instalação são fases distintas | Criar e validar o diretório temporário, enviar, comparar checksum, validar permissões e só então executar |
+| Validação de ancestrais bloqueou `/DATA/AppData` | O status e as ações de mudança ficaram misturados; relaxar a validação seria inseguro | Confiança do caminho deve ser um gate explícito | Staging root-only dedicado, ancestrais verificados antes da janela, `status` somente leitura separado de ações mutáveis |
+| Staging não materializou o Caddyfile | O Compose referenciava um bind que não tinha sido copiado e verificado | Todo arquivo referenciado precisa estar no manifesto | Manifesto com `.env`, Compose, Caddyfile e hashes; cópia atômica; `compose config` e validação do bind antes de qualquer `up` |
+| Worker não possui pausa nativa | Bloquear SMTP não impede claim, lease, tentativa ou retry da outbox | Egress bloqueado não equivale a fila congelada | Barreira fail-closed que preserve o BFF funcional, impeça claim e sobreviva a restart; comparação de todas as colunas da outbox |
+| Executor divergiu do staging | O staging protegido estava válido, mas o dispatcher apontava para outro caminho e não tinha promoção/rollback conjunto | Configuração e executor precisam consumir a mesma fonte | Executor root-only recebe apenas `release_id`/manifesto validado, fixa seis digests e rejeita tags, caminhos livres e dependências implícitas |
+| Tarefas cancelaram ou morreram na fila | O trabalho foi retomado várias vezes, com risco de repetir efeitos ou perder o ponto exato | Continuidade é parte da segurança operacional | Ledger durável de tarefas, checkpoints, heartbeat, dono, `resume` idempotente e encerramento explícito com motivo |
+| Harness e probes tiveram erros próprios | Diagnósticos de formato, digest e restore consumiram ciclos antes do ensaio útil | O preflight precisa testar seus próprios instrumentos | Testes unitários do harness, fixtures sanitizadas, validação de schema e execução em modo sem mutação antes do ensaio |
 
 ## Baseline, impacto e causas verificadas
 
-O baseline quantitativo desta janela Ã© incompleto: os registros disponÃ­veis nÃ£o
-medem duraÃ§Ã£o total, tempo por fase, tempo de espera, retrabalho ou taxa histÃ³rica
-de falha. NÃ£o hÃ¡ base para declarar economia de tempo ou melhoria percentual.
-No prÃ³ximo ensaio, registrar `started_at_utc`, `ended_at_utc` e duraÃ§Ã£o de cada
+O baseline quantitativo desta janela é incompleto: os registros disponíveis não
+medem duração total, tempo por fase, tempo de espera, retrabalho ou taxa histórica
+de falha. Não há base para declarar economia de tempo ou melhoria percentual.
+No próximo ensaio, registrar `started_at_utc`, `ended_at_utc` e duração de cada
 gate, espera, retomada e retrabalho no ledger da tarefa.
 
-Fatos observados nesta execuÃ§Ã£o:
+Fatos observados nesta execução:
 
-- A troca do IP LAN apÃ³s uma queda invalidou o endereÃ§o operacional que se esperava
-  reutilizar; nÃ£o havia reserva/nome estÃ¡vel demonstrado.
-- O destino de upload do instalador nÃ£o existia, entÃ£o a transferÃªncia falhou antes
-  da instalaÃ§Ã£o.
-- A verificaÃ§Ã£o de ancestrais rejeitou o caminho usado; o dispatcher disponÃ­vel
-  apontava para `/DATA/AppData/finance-control`, nÃ£o para o staging protegido.
-- O staging protegido nÃ£o continha Caddyfile materializado e validado.
-- O worker nÃ£o oferece pausa nativa no candidato Production. No r4, a barreira
-  preservou a outbox apÃ³s 30 falhas prÃ©-claim e restart, mas o BFF isolado estava
-  desconectado do banco e sua inicializaÃ§Ã£o foi pulada.
-- O ensaio isolado r4 completou ida e retorno dos trÃªs serviÃ§os. Isso nÃ£o comprova
-  que o executor atual promova/retorne os serviÃ§os nem que a ativaÃ§Ã£o seja segura.
-- O preflight produtivo completo e smoke autenticado pÃ³s-troca nÃ£o ocorreram;
-  nenhum digest candidato foi aplicado e nenhuma mudanÃ§a produtiva foi feita.
+- A troca do IP LAN após uma queda invalidou o endereço operacional que se esperava
+  reutilizar; não havia reserva/nome estável demonstrado.
+- O destino de upload do instalador não existia, então a transferência falhou antes
+  da instalação.
+- A verificação de ancestrais rejeitou o caminho usado; o dispatcher disponível
+  apontava para `/DATA/AppData/finance-control`, não para o staging protegido.
+- O staging protegido não continha Caddyfile materializado e validado.
+- O worker não oferece pausa nativa no candidato Production. No r4, a barreira
+  preservou a outbox após 30 falhas pré-claim e restart, mas o BFF isolado estava
+  desconectado do banco e sua inicialização foi pulada.
+- O ensaio isolado r4 completou ida e retorno dos três serviços. Isso não comprova
+  que o executor atual promova/retorne os serviços nem que a ativação seja segura.
+- O preflight produtivo completo e smoke autenticado pós-troca não ocorreram;
+  nenhum digest candidato foi aplicado e nenhuma mudança produtiva foi feita.
 
-As causas diretamente verificadas sÃ£o dependÃªncias sem endereÃ§o estÃ¡vel, destino
-de transferÃªncia nÃ£o preparado, divergÃªncia entre staging validado e dispatcher,
-artefato de configuraÃ§Ã£o ausente no staging e falta de pausa funcional do worker.
-Para cancelamentos e tarefas abandonadas, a evidÃªncia confirma perda de
-continuidade/checkpoint; nÃ£o identifica uma causa Ãºnica de infraestrutura ou
-responsÃ¡vel individual. O padrÃ£o sistÃªmico confirmado Ã© nÃ£o haver um contrato
-executÃ¡vel comum que vincule manifesto, staging, executor, evidÃªncias e retomada.
+As causas diretamente verificadas são dependências sem endereço estável, destino
+de transferência não preparado, divergência entre staging validado e dispatcher,
+artefato de configuração ausente no staging e falta de pausa funcional do worker.
+Para cancelamentos e tarefas abandonadas, a evidência confirma perda de
+continuidade/checkpoint; não identifica uma causa única de infraestrutura ou
+responsável individual. O padrão sistêmico confirmado é não haver um contrato
+executável comum que vincule manifesto, staging, executor, evidências e retomada.
 
-## AÃ§Ãµes, responsÃ¡veis e indicadores
+## Ações, responsáveis e indicadores
 
-| AÃ§Ã£o | ResponsÃ¡vel funcional | EvidÃªncia de conclusÃ£o | Indicador |
+| Ação | Responsável funcional | Evidência de conclusão | Indicador |
 |---|---|---|---|
-| Reserva DHCP e DNS local, com teste de resoluÃ§Ã£o e SSH no preflight | Infra/OperaÃ§Ãµes | ConfiguraÃ§Ã£o aprovada e relatÃ³rio sanitizado do teste | execuÃ§Ãµes com acesso estÃ¡vel / execuÃ§Ãµes iniciadas |
-| Manifesto e staging root-only checksum-pinned, incluindo todos os arquivos referenciados | Infra/Release | Manifesto, hashes, auditoria dos ancestrais e `compose config` | releases sem divergÃªncia de hash; bloqueios por staging incompleto |
-| Implementar e qualificar executor restrito de ida/retorno e retomada idempotente | Infra/Release | Roundtrip isolado e relatÃ³rio de testes do executor | etapas retomadas sem duplicaÃ§Ã£o; rollback conjunto concluÃ­do |
-| Provar contenÃ§Ã£o funcional prÃ©-claim com BFF e banco funcionais | Backend | Teste de receptor sintÃ©tico, restart e igualdade integral da outbox | claims/entregas aceitos sob barreira (meta: zero); colunas alteradas (meta: zero) |
-| Ledger durÃ¡vel, dono, heartbeat, checkpoint e reconciliaÃ§Ã£o antes de retomar | CoordenaÃ§Ã£o da release | HistÃ³rico de estados e checkpoints por `task_id` | tarefas sem dono/checkpoint; retomadas com efeito duplicado (meta: zero) |
-| Revisar gates e pacote sanitizado antes da janela | QA independente | DecisÃ£o por gate vinculada a manifesto e evidÃªncias | gates sem evidÃªncia (meta: zero); divergÃªncias detectadas antes da janela |
+| Reserva DHCP e DNS local, com teste de resolução e SSH no preflight | Infra/Operações | Configuração aprovada e relatório sanitizado do teste | execuções com acesso estável / execuções iniciadas |
+| Manifesto e staging root-only checksum-pinned, incluindo todos os arquivos referenciados | Infra/Release | Manifesto, hashes, auditoria dos ancestrais e `compose config` | releases sem divergência de hash; bloqueios por staging incompleto |
+| Implementar e qualificar executor restrito de ida/retorno e retomada idempotente | Infra/Release | Roundtrip isolado e relatório de testes do executor | etapas retomadas sem duplicação; rollback conjunto concluído |
+| Provar contenção funcional pré-claim com BFF e banco funcionais | Backend | Teste de receptor sintético, restart e igualdade integral da outbox | claims/entregas aceitos sob barreira (meta: zero); colunas alteradas (meta: zero) |
+| Ledger durável, dono, heartbeat, checkpoint e reconciliação antes de retomar | Coordenação da release | Histórico de estados e checkpoints por `task_id` | tarefas sem dono/checkpoint; retomadas com efeito duplicado (meta: zero) |
+| Revisar gates e pacote sanitizado antes da janela | QA independente | Decisão por gate vinculada a manifesto e evidências | gates sem evidência (meta: zero); divergências detectadas antes da janela |
 
-As metas zero sÃ£o critÃ©rios de aceite, nÃ£o resultados jÃ¡ medidos. Nomes prÃ³prios,
-prazos e mediÃ§Ãµes devem ser atribuÃ­dos no plano de release; nÃ£o sÃ£o inferidos nesta
-retrospectiva. Cada aÃ§Ã£o continua pendente atÃ© evidÃªncia verificÃ¡vel ser anexada.
+As metas zero são critérios de aceite, não resultados já medidos. Nomes próprios,
+prazos e medições devem ser atribuídos no plano de release; não são inferidos nesta
+retrospectiva. Cada ação continua pendente até evidência verificável ser anexada.
 
-## Processo Ãºnico proposto
+## Processo único proposto
 
 ```mermaid
 flowchart LR
     A[Manifesto da release] --> B[Preflight automatizado]
     B --> C{Todos os gates PASS?}
-    C -- nÃ£o --> N[NO-GO + evidÃªncia + checkpoint]
+    C -- não --> N[NO-GO + evidência + checkpoint]
     C -- sim --> D[Executor root-only]
     D --> E[Roundtrip isolado]
     E --> F{Roundtrip e barreira PASS?}
-    F -- nÃ£o --> N
+    F -- não --> N
     F -- sim --> G[Janela produtiva congelada]
     G --> H[Promover os 3 digests]
     H --> I[Health + smoke GET allowlisted]
     I --> J{Smoke PASS?}
-    J -- nÃ£o --> K[Rollback pelo mesmo executor]
-    J -- sim --> L[Arquivar evidÃªncias e encerrar tarefa]
+    J -- não --> K[Rollback pelo mesmo executor]
+    J -- sim --> L[Arquivar evidências e encerrar tarefa]
 ```
 
-### 1. Manifesto Ãºnico
+### 1. Manifesto único
 
-O release comeÃ§a com um arquivo sem segredos, versionado fora do ambiente ativo,
+O release começa com um arquivo sem segredos, versionado fora do ambiente ativo,
 contendo:
 
-- `release_id` e commit da mudanÃ§a;
-- trÃªs digests candidatos e trÃªs digests de retorno;
+- `release_id` e commit da mudança;
+- três digests candidatos e três digests de retorno;
 - hash do Compose, `.env` e Caddyfile protegidos;
-- plataforma obrigatÃ³ria (`linux/amd64` nesta operaÃ§Ã£o);
-- nomes do host estÃ¡vel e do projeto Compose;
-- polÃ­tica da barreira do worker;
+- plataforma obrigatória (`linux/amd64` nesta operação);
+- nomes do host estável e do projeto Compose;
+- política da barreira do worker;
 - endpoints de health e GETs permitidos;
-- validade, aprovador e caminho dos artefatos de evidÃªncia.
+- validade, aprovador e caminho dos artefatos de evidência.
 
-O executor nunca recebe uma tag mutÃ¡vel, um caminho arbitrÃ¡rio ou uma variÃ¡vel de
+O executor nunca recebe uma tag mutável, um caminho arbitrário ou uma variável de
 segredo pela linha de comando.
 
 ### 2. Preflight automatizado
@@ -119,31 +119,31 @@ segredo pela linha de comando.
 O preflight gera um pacote sanitizado, por exemplo `preflight-report.json`,
 `preflight-log.txt` e `manifest.sha256`, com um resultado por gate:
 
-1. **EndereÃ§o e acesso:** hostname/DHCP resolvem, host key confere e acesso de
-   leitura funciona; nÃ£o registrar chaves privadas ou senhas.
-2. **ConfianÃ§a do caminho:** todos os ancestrais sÃ£o root-owned, nÃ£o gravÃ¡veis por
-   grupo/outros e sem symlink; staging e executor apontam para o mesmo diretÃ³rio.
-3. **Arquivos protegidos:** cada arquivo do Compose Ã© materializado, tem hash igual
-   ao manifesto e o bind Ã© read-only; `docker compose config --quiet` passa.
-4. **Imagens:** os seis digests sÃ£o disponÃ­veis, `linux/amd64`, e o mapa forward/
-   return nÃ£o usa tags mutÃ¡veis.
+1. **Endereço e acesso:** hostname/DHCP resolvem, host key confere e acesso de
+   leitura funciona; não registrar chaves privadas ou senhas.
+2. **Confiança do caminho:** todos os ancestrais são root-owned, não graváveis por
+   grupo/outros e sem symlink; staging e executor apontam para o mesmo diretório.
+3. **Arquivos protegidos:** cada arquivo do Compose é materializado, tem hash igual
+   ao manifesto e o bind é read-only; `docker compose config --quiet` passa.
+4. **Imagens:** os seis digests são disponíveis, `linux/amd64`, e o mapa forward/
+   return não usa tags mutáveis.
 5. **Backup:** o timestamp escolhido tem `verified=true`, checksums, bytes,
-   manifest, markers e `restore_integrity=ok` para os trÃªs bancos.
-6. **Roundtrip isolado:** baseline â†’ candidatos â†’ baseline, health e GETs
-   allowlisted 200 em cada fase, sem recriar dependÃªncias, volumes ou bancos do
+   manifest, markers e `restore_integrity=ok` para os três bancos.
+6. **Roundtrip isolado:** baseline → candidatos → baseline, health e GETs
+   allowlisted 200 em cada fase, sem recriar dependências, volumes ou bancos do
    ambiente alvo.
-7. **Worker:** a barreira mantÃ©m o BFF funcional, falha fechada antes do claim,
-   cobre banco, DNS, IPv4/IPv6 e e-mail, sobrevive a restart e mantÃ©m todas as
-   colunas da outbox invariÃ¡veis.
-8. **OperaÃ§Ã£o:** lock exclusivo, rollback pronto, checkpoint gravado e tarefa com
+7. **Worker:** a barreira mantém o BFF funcional, falha fechada antes do claim,
+   cobre banco, DNS, IPv4/IPv6 e e-mail, sobrevive a restart e mantém todas as
+   colunas da outbox invariáveis.
+8. **Operação:** lock exclusivo, rollback pronto, checkpoint gravado e tarefa com
    heartbeat ativo.
 
-Se uma verificaÃ§Ã£o nÃ£o puder ser observada, o resultado Ã© `NO-GO`, nÃ£o â€œpendente
-aceitÃ¡velâ€.
+Se uma verificação não puder ser observada, o resultado é `NO-GO`, não “pendente
+aceitável”.
 
-### 3. Executor restrito reutilizÃ¡vel
+### 3. Executor restrito reutilizável
 
-Interface proposta, sempre acionada com um `release_id` jÃ¡ validado:
+Interface proposta, sempre acionada com um `release_id` já validado:
 
 ```text
 finance-control-admin preflight --release <id>
@@ -153,162 +153,163 @@ finance-control-admin rollback --release <id>
 finance-control-admin resume   --release <id>
 ```
 
-Regras obrigatÃ³rias:
+Regras obrigatórias:
 
-- executar como root por uma entrada sudo fixa e mÃ­nima;
-- aceitar somente manifestos em diretÃ³rio root-only prÃ©-configurado;
-- validar os hashes novamente antes de cada aÃ§Ã£o;
-- alterar somente BFF, Finance e Debt; nunca Caddy, bancos ou dependÃªncias;
-- preservar IDs, redes, volumes e configuraÃ§Ãµes fora do escopo;
+- executar como root por uma entrada sudo fixa e mínima;
+- aceitar somente manifestos em diretório root-only pré-configurado;
+- validar os hashes novamente antes de cada ação;
+- alterar somente BFF, Finance e Debt; nunca Caddy, bancos ou dependências;
+- preservar IDs, redes, volumes e configurações fora do escopo;
 - registrar antes/depois, digests observados, health, rollback e `production_changed`;
-- abortar em caso de dÃºvida e tornar cada etapa repetÃ­vel sem duplicar efeitos.
+- abortar em caso de dúvida e tornar cada etapa repetível sem duplicar efeitos.
 
-O dispatcher atual de status/writers nÃ£o Ã© considerado esse executor de promoÃ§Ã£o.
-NÃ£o deve ser usado para declarar o gate fechado.
+O dispatcher atual de status/writers não é considerado esse executor de promoção.
+Não deve ser usado para declarar o gate fechado.
 
-## CritÃ©rios objetivos de PASS e NO-GO
+## Critérios objetivos de PASS e NO-GO
 
 | Gate | PASS somente quando | NO-GO imediato quando |
 |---|---|---|
-| Acesso | endereÃ§o estÃ¡vel, resoluÃ§Ã£o e acesso verificados | IP mudou sem reserva, host key divergente ou acesso nÃ£o reproduzÃ­vel |
-| ConfiguraÃ§Ã£o | hashes de todos os arquivos iguais, confianÃ§a dos ancestrais vÃ¡lida e Compose vÃ¡lido | arquivo ausente, hash diferente, bind inseguro ou caminho divergente |
-| Artefatos | seis digests exactos, plataforma correta e imagens disponÃ­veis | tag mutÃ¡vel, digest ausente ou plataforma diferente |
-| Backup | restore e integridade dos trÃªs bancos comprovados no mesmo conjunto | somente marker, checksum parcial ou restore nÃ£o observado |
-| Worker | BFF funcional, zero claim/mutaÃ§Ã£o/entrega aceita antes e depois de restart | somente SMTP bloqueado, banco desconectado com inicializaÃ§Ã£o pulada ou campo alterado |
-| Roundtrip | ida e retorno pelo prÃ³prio executor, health/read smoke 200 e recursos preservados | ensaio feito por outro caminho, dependÃªncia recriada ou retorno incompleto |
-| OperaÃ§Ã£o | lock, checkpoint, rollback e evidÃªncia sanitizada prontos | aÃ§Ã£o manual nÃ£o registrada, tarefa sem heartbeat ou rollback nÃ£o executÃ¡vel |
-| PromoÃ§Ã£o | todos os gates anteriores PASS e aprovaÃ§Ã£o condicional ainda vÃ¡lida | qualquer gate desconhecido, contraditÃ³rio ou apenas alegado |
+| Acesso | endereço estável, resolução e acesso verificados | IP mudou sem reserva, host key divergente ou acesso não reproduzível |
+| Configuração | hashes de todos os arquivos iguais, confiança dos ancestrais válida e Compose válido | arquivo ausente, hash diferente, bind inseguro ou caminho divergente |
+| Artefatos | seis digests exactos, plataforma correta e imagens disponíveis | tag mutável, digest ausente ou plataforma diferente |
+| Backup | restore e integridade dos três bancos comprovados no mesmo conjunto | somente marker, checksum parcial ou restore não observado |
+| Worker | BFF funcional, zero claim/mutação/entrega aceita antes e depois de restart | somente SMTP bloqueado, banco desconectado com inicialização pulada ou campo alterado |
+| Roundtrip | ida e retorno pelo próprio executor, health/read smoke 200 e recursos preservados | ensaio feito por outro caminho, dependência recriada ou retorno incompleto |
+| Operação | lock, checkpoint, rollback e evidência sanitizada prontos | ação manual não registrada, tarefa sem heartbeat ou rollback não executável |
+| Promoção | todos os gates anteriores PASS e aprovação condicional ainda válida | qualquer gate desconhecido, contraditório ou apenas alegado |
 
-Um PASS de staging ou de laboratÃ³rio nÃ£o promove automaticamente produÃ§Ã£o. O
-preflight precisa provar o caminho que serÃ¡ realmente usado.
+Um PASS de staging ou de laboratório não promove automaticamente produção. O
+preflight precisa provar o caminho que será realmente usado.
 
-## Continuidade e endereÃ§o estÃ¡vel
+## Continuidade e endereço estável
 
-- Reservar o endereÃ§o do ZimaOS no DHCP e usar um nome DNS local como endereÃ§o
-  principal; manter o IP apenas como dado de diagnÃ³stico.
-- O primeiro passo de cada execuÃ§Ã£o verifica DNS, SSH, host key, horÃ¡rio e espaÃ§o,
+- Reservar o endereço do ZimaOS no DHCP e usar um nome DNS local como endereço
+  principal; manter o IP apenas como dado de diagnóstico.
+- O primeiro passo de cada execução verifica DNS, SSH, host key, horário e espaço,
   e grava somente resultados sanitizados.
 - Cada tarefa possui `task_id`, estado (`queued`, `running`, `blocked`, `done`),
-  checkpoint e Ãºltimo heartbeat. Um worker de coordenaÃ§Ã£o retoma `blocked` sem
-  repetir uma etapa marcada como concluÃ­da.
-- A janela expira por tempo, nÃ£o por silÃªncio: ao expirar, congela novas aÃ§Ãµes,
-  salva o checkpoint e publica o motivo. NÃ£o deixar a fila depender da permanÃªncia
+  checkpoint e último heartbeat. Um worker de coordenação retoma `blocked` sem
+  repetir uma etapa marcada como concluída.
+- A janela expira por tempo, não por silêncio: ao expirar, congela novas ações,
+  salva o checkpoint e publica o motivo. Não deixar a fila depender da permanência
   de uma conversa.
 
-## PrÃ³ximas aÃ§Ãµes
+## Próximas ações
 
-1. Implementar o manifesto e o executor root-only no repositÃ³rio de infra.
+1. Implementar o manifesto e o executor root-only no repositório de infra.
 2. Implementar a barreira do worker com BFF funcional e teste de restart.
-3. Automatizar o pacote sanitizado de evidÃªncias e sua validaÃ§Ã£o por QA.
-4. Fazer um ensaio completo pelo mesmo executor, sem tocar produÃ§Ã£o.
-5. SÃ³ depois repetir o preflight produtivo e decidir a promoÃ§Ã£o.
+3. Automatizar o pacote sanitizado de evidências e sua validação por QA.
+4. Fazer um ensaio completo pelo mesmo executor, sem tocar produção.
+5. Só depois repetir o preflight produtivo e decidir a promoção.
 
-Nenhuma senha, token, chave, connection string ou conteÃºdo de banco deve entrar no
-manifesto, nos logs, no vault ou no repositÃ³rio.
+Nenhuma senha, token, chave, connection string ou conteúdo de banco deve entrar no
+manifesto, nos logs, no vault ou no repositório.
 
-## ContribuiÃ§Ã£o Web Angular: evidÃªncia nÃ£o Ã© intercambiÃ¡vel
+## Contribuição Web Angular: evidência não é intercambiável
 
-RevisÃ£o documental em 16/12/2026. Estes critÃ©rios complementam o checklist Ãºnico
-de Infra, nÃ£o criam outra autorizaÃ§Ã£o ou uma janela de testes paralela.
+Revisão documental em 16/12/2026. Estes critérios complementam o checklist único
+de Infra, não criam outra autorização ou uma janela de testes paralela.
 
 ### Aprendizados da interface
 
-- PublicaÃ§Ã£o Vercel, integridade do bundle e CI Web verde nÃ£o comprovam os digests
-  backend em produÃ§Ã£o. A CI Web anteriormente conferida usa serviÃ§os `develop`
-  por padrÃ£o; nÃ£o se deve reaproveitar esse verde como E2E dos candidatos `main`.
-- Hashes de `ngsw.json` provam consistÃªncia com o manifesto servido, nÃ£o atestam
-  sozinhos a origem do build. Vincular commit, CI, deployment e bundle Ã  release.
-- Um GET nÃ£o Ã© necessariamente sem escrita: dashboard, summaries gerais, trends e
+- Publicação Vercel, integridade do bundle e CI Web verde não comprovam os digests
+  backend em produção. A CI Web anteriormente conferida usa serviços `develop`
+  por padrão; não se deve reaproveitar esse verde como E2E dos candidatos `main`.
+- Hashes de `ngsw.json` provam consistência com o manifesto servido, não atestam
+  sozinhos a origem do build. Vincular commit, CI, deployment e bundle à release.
+- Um GET não é necessariamente sem escrita: dashboard, summaries gerais, trends e
   budget podem materializar dados. Abrir o Angular autenticado pode chamar essas
-  rotas automaticamente; portanto nÃ£o Ã© um substituto seguro do smoke mÃ­nimo.
+  rotas automaticamente; portanto não é um substituto seguro do smoke mínimo.
 - Abas antigas e service worker podem servir bundles diferentes. Registrar a
-  versÃ£o realmente usada no teste, sem presumir que publicar atualizou cada aba.
-- RecuperaÃ§Ã£o funcional de sessÃ£o/hub nÃ£o explica os seis 504 histÃ³ricos. Preservar
-  a evidÃªncia e os limites, sem transformar recuperaÃ§Ã£o em correÃ§Ã£o causal.
+  versão realmente usada no teste, sem presumir que publicar atualizou cada aba.
+- Recuperação funcional de sessão/hub não explica os seis 504 históricos. Preservar
+  a evidência e os limites, sem transformar recuperação em correção causal.
 
-### Gate Web no mesmo relatÃ³rio da release
+### Gate Web no mesmo relatório da release
 
-| Etapa | EvidÃªncia e PASS | NO-GO para o aceite correspondente |
+| Etapa | Evidência e PASS | NO-GO para o aceite correspondente |
 |---|---|---|
-| PublicaÃ§Ã£o estÃ¡tica | Commit esperado, CI/deployment associados e arquivos do manifesto com HTTP 200 e hashes iguais | Bundle inesperado, arquivo ausente ou divergÃªncia de hashes |
-| IntegraÃ§Ã£o isolada | Mesmo frontend e trÃªs digests exatos do manifesto; relatÃ³rio registra referÃªncias realmente resolvidas | Apenas defaults `develop`, tags mutÃ¡veis ou E2E de outro conjunto |
-| Smoke mÃ­nimo pÃ³s-troca | Infra registra digests observados e health individual; JWT efÃªmero sÃ³ em memÃ³ria; somente rotas autorizadas abaixo retornam 200 | Health pÃºblico isolado, 401 sem sessÃ£o ou login antigo usado como prova de smoke |
-| RegressÃ£o Angular | ApÃ³s liberaÃ§Ã£o explÃ­cita dos fluxos com possÃ­veis escritas, verificar sessÃ£o multiaba, refresh/logout e restauraÃ§Ã£o de rotas, registrando bundle e service worker de cada aba | Navegar autenticado durante contenÃ§Ã£o sem auditoria das chamadas automÃ¡ticas |
+| Publicação estática | Commit esperado, CI/deployment associados e arquivos do manifesto com HTTP 200 e hashes iguais | Bundle inesperado, arquivo ausente ou divergência de hashes |
+| Integração isolada | Mesmo frontend e três digests exatos do manifesto; relatório registra referências realmente resolvidas | Apenas defaults `develop`, tags mutáveis ou E2E de outro conjunto |
+| Smoke mínimo pós-troca | Infra registra digests observados e health individual; JWT efêmero só em memória; somente rotas autorizadas abaixo retornam 200 | Health público isolado, 401 sem sessão ou login antigo usado como prova de smoke |
+| Regressão Angular | Após liberação explícita dos fluxos com possíveis escritas, verificar sessão multiaba, refresh/logout e restauração de rotas, registrando bundle e service worker de cada aba | Navegar autenticado durante contenção sem auditoria das chamadas automáticas |
 
-Smoke mÃ­nimo: `/health`, `GET /api/v1/finance/recurring-transactions`,
+Smoke mínimo: `/health`, `GET /api/v1/finance/recurring-transactions`,
 `GET /api/v1/debts/summary` e, opcionalmente, `GET /api/v1/finance/goals`.
-NÃ£o usar dashboard, summary geral, trends ou budget. AutenticaÃ§Ã£o/provisionamento
-Ã© uma etapa separada com efeitos prÃ³prios; nÃ£o cadastrar, reenviar e-mail ou
-registrar login/refresh como se fossem verificaÃ§Ãµes sem escrita.
+Não usar dashboard, summary geral, trends ou budget. Autenticação/provisionamento
+é uma etapa separada com efeitos próprios; não cadastrar, reenviar e-mail ou
+registrar login/refresh como se fossem verificações sem escrita.
 
-Proposta de campos no relatÃ³rio sanitizado: `release_id`, `observed_at_utc`,
+Proposta de campos no relatório sanitizado: `release_id`, `observed_at_utc`,
 `phase`, `frontend_commit`, `bundle`, `ci_reference`, `resolved_service_digests`,
-`gate`, `result` e `evidence_reference`. Para smoke registrar rota, mÃ©todo e status,
-sem Authorization, cookies, JWT, respostas financeiras ou estado de autenticaÃ§Ã£o
-do navegador. Artefatos de navegador sÃ³ entram apÃ³s sanitizaÃ§Ã£o.
+`gate`, `result` e `evidence_reference`. Para smoke registrar rota, método e status,
+sem Authorization, cookies, JWT, respostas financeiras ou estado de autenticação
+do navegador. Artefatos de navegador só entram após sanitização.
 
-Esses campos e gates ainda precisam ser implementados na automaÃ§Ã£o. Este adendo
-nÃ£o reexecuta testes nem fecha a promoÃ§Ã£o: executor protegido e barreira funcional
-do worker continuam pendentes. A retrospectiva final deve acrescentar o desfecho
-real da janela, inclusive duraÃ§Ã£o medida, rollback utilizado e gates que falharam.
+Esses campos e gates ainda precisam ser implementados na automação. Este adendo
+não reexecuta testes nem fecha a promoção: executor protegido e barreira funcional
+do worker continuam pendentes. O encerramento operacional futuro deve acrescentar
+o desfecho da janela, inclusive duração medida, rollback utilizado e gates que
+falharam.
 
-## ContribuiÃ§Ã£o Backend: qualificar o controle antes da janela
+## Contribuição Backend: qualificar o controle antes da janela
 
-RevisÃ£o documental em 16/12/2026. Complementa a fonte Ãºnica e o checklist de
-Infra; nÃ£o implementa uma pausa, nÃ£o troca candidatos e nÃ£o fecha a promoÃ§Ã£o.
+Revisão documental em 16/12/2026. Complementa a fonte única e o checklist de
+Infra; não implementa uma pausa, não troca candidatos e não fecha a promoção.
 
-### Aprendizados especÃ­ficos e prevenÃ§Ã£o
+### Aprendizados específicos e prevenção
 
-| ConstataÃ§Ã£o | Risco | PrevenÃ§Ã£o proposta e prova necessÃ¡ria |
+| Constatação | Risco | Prevenção proposta e prova necessária |
 |---|---|---|
-| O worker grava claim, tentativa e lease antes do envio | Bloquear SMTP ou Brevo pode consumir a fila sem entregar | Qualificar o controle antes do claim; receptor sintÃ©tico sem entregas e comparaÃ§Ã£o integral da outbox antes/depois/restart |
-| O candidato BFF nÃ£o tem pausa nativa em Production | Descobrir isso na janela forÃ§a contenÃ§Ãµes improvisadas | Incluir controle de consumidores no aceite de release; projetar pausa nativa persistente e observÃ¡vel para futuras imagens, com testes em Production |
-| `/health` nÃ£o verifica o banco BFF | Processo saudÃ¡vel pode esconder indisponibilidade funcional | Separar liveness (processo vivo), readiness (dependÃªncias necessÃ¡rias disponÃ­veis) e smoke autenticado; declarar explicitamente o que cada teste comprova |
-| InicializaÃ§Ã£o pode migrar banco ou criar contas demo | Startup nÃ£o Ã© operaÃ§Ã£o somente leitura | Auditar inicializadores, migrations e jobs dos trÃªs serviÃ§os antes da janela; nÃ£o usar `Testing` ou skip-init como prova de funcionamento normal |
-| JWT do smoke nÃ£o tem escopo somente leitura implementado | Acrescentar `scope=read` nÃ£o limita a credencial | Cliente com allowlist externa de mÃ©todo/rota; chave e token apenas em memÃ³ria; negativos de autenticaÃ§Ã£o e expiraÃ§Ã£o testados em isolamento |
-| Rollback de imagem nÃ£o desfaz banco nem entrega aceita | Repetir ou resetar lease pode duplicar um envio | Verificar compatibilidade de schema nos dois sentidos e reconciliar operaÃ§Ãµes em voo; nÃ£o editar filas para esconder um resultado incerto |
+| O worker grava claim, tentativa e lease antes do envio | Bloquear SMTP ou Brevo pode consumir a fila sem entregar | Qualificar o controle antes do claim; receptor sintético sem entregas e comparação integral da outbox antes/depois/restart |
+| O candidato BFF não tem pausa nativa em Production | Descobrir isso na janela força contenções improvisadas | Incluir controle de consumidores no aceite de release; projetar pausa nativa persistente e observável para futuras imagens, com testes em Production |
+| `/health` não verifica o banco BFF | Processo saudável pode esconder indisponibilidade funcional | Separar liveness (processo vivo), readiness (dependências necessárias disponíveis) e smoke autenticado; declarar explicitamente o que cada teste comprova |
+| Inicialização pode migrar banco ou criar contas demo | Startup não é operação somente leitura | Auditar inicializadores, migrations e jobs dos três serviços antes da janela; não usar `Testing` ou skip-init como prova de funcionamento normal |
+| JWT do smoke não tem escopo somente leitura implementado | Acrescentar `scope=read` não limita a credencial | Cliente com allowlist externa de método/rota; chave e token apenas em memória; negativos de autenticação e expiração testados em isolamento |
+| Rollback de imagem não desfaz banco nem entrega aceita | Repetir ou resetar lease pode duplicar um envio | Verificar compatibilidade de schema nos dois sentidos e reconciliar operações em voo; não editar filas para esconder um resultado incerto |
 
 Uma futura pausa deve impedir novas capturas desde o startup, informar seu estado
-efetivo e permitir observar o tÃ©rmino das operaÃ§Ãµes jÃ¡ em voo. Solicitar pausa nÃ£o
-equivale a fila parada. A perda da configuraÃ§Ã£o de manutenÃ§Ã£o deve recusar a
-ativaÃ§Ã£o do consumidor, nÃ£o liberÃ¡-lo silenciosamente. Reabrir consumo Ã© uma etapa
-explÃ­cita, nunca efeito colateral da limpeza do smoke ou do rollback.
+efetivo e permitir observar o término das operações já em voo. Solicitar pausa não
+equivale a fila parada. A perda da configuração de manutenção deve recusar a
+ativação do consumidor, não liberá-lo silenciosamente. Reabrir consumo é uma etapa
+explícita, nunca efeito colateral da limpeza do smoke ou do rollback.
 
-**Esta pausa Ã© proposta, nÃ£o existe no candidato atual.** Se sua implementaÃ§Ã£o
-gerar nova imagem, registrar novo digest e requalificar a composiÃ§Ã£o; nÃ£o atribuir
-os resultados r4 ao binÃ¡rio novo. A abrangÃªncia da aprovaÃ§Ã£o deve ser conferida se
+**Esta pausa é proposta, não existe no candidato atual.** Se sua implementação
+gerar nova imagem, registrar novo digest e requalificar a composição; não atribuir
+os resultados r4 ao binário novo. A abrangência da aprovação deve ser conferida se
 o conjunto aprovado mudar.
 
-### EvidÃªncias e retomada sem repetir trabalho
+### Evidências e retomada sem repetir trabalho
 
-- Associar cada gate ao manifesto, configuraÃ§Ã£o, executor, ambiente efetivo e
-  polÃ­tica de consumidores. MudanÃ§a nesses itens invalida os gates afetados;
-  evidÃªncia de outra composiÃ§Ã£o ou fase nÃ£o os substitui.
-- Preflight somente leitura coleta e valida evidÃªncias. Pull, preparo de fixtures,
-  ensaio, parada e troca sÃ£o fases mutÃ¡veis distintas e registradas, nÃ£o aÃ§Ãµes
-  escondidas dentro do comando de diagnÃ³stico.
-- Reutilizar o backup jÃ¡ verificado enquanto atender Ã  polÃ­tica de validade e ao
-  gate exigido. NÃ£o refazer dump/restore apenas porque um revisor ainda nÃ£o leu o
-  relatÃ³rio. Backup pÃ³s-corte e retorno de novas escritas continuam gates prÃ³prios.
-- Uma tarefa bloqueada precisa registrar responsÃ¡vel, dependÃªncia, prÃ³xima aÃ§Ã£o
+- Associar cada gate ao manifesto, configuração, executor, ambiente efetivo e
+  política de consumidores. Mudança nesses itens invalida os gates afetados;
+  evidência de outra composição ou fase não os substitui.
+- Preflight somente leitura coleta e valida evidências. Pull, preparo de fixtures,
+  ensaio, parada e troca são fases mutáveis distintas e registradas, não ações
+  escondidas dentro do comando de diagnóstico.
+- Reutilizar o backup já verificado enquanto atender à política de validade e ao
+  gate exigido. Não refazer dump/restore apenas porque um revisor ainda não leu o
+  relatório. Backup pós-corte e retorno de novas escritas continuam gates próprios.
+- Uma tarefa bloqueada precisa registrar responsável, dependência, próxima ação
   e checkpoint. Retomada reconcilia o estado observado antes de repetir efeitos.
-  Heartbeat ausente gera diagnÃ³stico, nÃ£o autorizaÃ§Ã£o para promover. Cancelamento
-  explÃ­cito do usuÃ¡rio impede retomada automÃ¡tica.
-- Na contingÃªncia de modelo do Canal, apÃ³s falha inicial fazer atÃ© trÃªs novas
-  tentativas no mesmo modelo, conferindo efeitos antes de cada uma. NÃ£o repetir
-  aÃ§Ã£o de resultado incerto nem trocar o modelo sem o registro exigido.
+  Heartbeat ausente gera diagnóstico, não autorização para promover. Cancelamento
+  explícito do usuário impede retomada automática.
+- Na contingência de modelo do Canal, após falha inicial fazer até três novas
+  tentativas no mesmo modelo, conferindo efeitos antes de cada uma. Não repetir
+  ação de resultado incerto nem trocar o modelo sem o registro exigido.
 
 ### Fechamento deste ciclo ainda pendente
 
-Os sete entraves estÃ£o registrados na retrospectiva geral. O roundtrip r4 Ã© PASS
-isolado, mas a produÃ§Ã£o permanece NO-GO pelos dois gates: executor preso ao staging
-protegido e barreira funcional/persistente antes do claim. O desfecho deve incluir
-os tempos medidos por fase, esperas e retrabalho, o relatÃ³rio final do preflight,
-digests observados, smoke e eventual rollback. NÃ£o hÃ¡ duraÃ§Ã£o total ou ganho de
-tempo comprovado para declarar nesta contribuiÃ§Ã£o.
+Os sete entraves e o baseline quantitativo indisponível estão registrados na
+retrospectiva geral. O roundtrip r4 é PASS isolado, mas a produção permanece NO-GO
+pelos dois gates: executor preso ao staging protegido e barreira funcional/persistente
+antes do claim. O encerramento operacional futuro deve incluir tempos medidos por
+fase, esperas e retrabalho, relatório final do preflight, digests observados, smoke
+e eventual rollback. Não há duração total ou ganho de tempo comprovado para declarar.
 
 Fontes: `PARECER-WORKER-JWT.md`, `PARECER-BACKEND-PREFLIGHT-R4.md`,
 `joint-rehearsal-r4-evidence.json` e `preflight-review-20261215.json`, conforme
-os pareceres registrados no Canal e na nota operacional do vault. Nenhum cÃ³digo,
-contrato pÃºblico, migration ou recurso produtivo foi alterado nesta revisÃ£o.
+os pareceres registrados no Canal e na nota operacional do vault. Nenhum código,
+contrato público, migration ou recurso produtivo foi alterado nesta revisão.
 
