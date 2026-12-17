@@ -78,6 +78,12 @@ npm run test:e2e:isolated
 docker compose --env-file .env.example config --quiet
 ```
 
+## Convite temporário QA2
+
+Execute `node --test scripts/check-qa2-route.test.mjs` sem rede. Os testes da
+[verificação externa](../operations/qa2-release.md) não habilitam o provisionador
+e não substituem os testes de banco, navegador ou do operador local.
+
 ## Critérios de merge para `main`
 
 - working tree limpa e commit rastreável;
