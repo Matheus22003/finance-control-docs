@@ -29,3 +29,6 @@ jobs:
       - name: Validar links locais
         shell: pwsh
         run: ./scripts/Test-Documentation.ps1
+
+      - name: Testar verificação da rota QA2 sem rede
+        run: node --test scripts/check-qa2-route.test.mjs

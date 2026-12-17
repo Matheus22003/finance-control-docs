@@ -7,6 +7,7 @@ segue Keep a Changelog e o projeto usa versionamento semântico.
 
 ### Added
 
+- verificação externa sem credencial e [critérios de liberação da QA2](operations/qa2-release.md);
 - relatórios históricos agregados de finanças e dívidas;
 - exportação CSV pelo BFF e página Angular responsiva em `/reports`;
 - métricas por mês e categoria, maiores despesas, maiores dívidas e destaques;
