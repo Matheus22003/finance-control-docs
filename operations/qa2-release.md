@@ -30,7 +30,9 @@ apenas `Enabled` e não deixar uma exceção permanente de cadastro ou login.
 
 O [verificador](../scripts/check-qa2-route.mjs) usa Node.js 22 ou posterior.
 Exemplos com origem fictícia; informe apenas a origem Web autorizada, nunca
-um link recebido por e-mail. A segunda verificação só cabe em janela já aberta.
+um link recebido por e-mail. As três verificações abaixo pressupõem o BFF
+candidato com a rota registrada: antes da autorização, durante a janela
+antes da emissão, e depois da revogação, antes de desabilitar a rota.
 
 ```sh
 node scripts/check-qa2-route.mjs https://web.example.invalid closed
@@ -40,9 +42,13 @@ node scripts/check-qa2-route.mjs https://web.example.invalid closed
 
 Cada execução faz um GET de `/api/v1/auth/qa-access?ngsw-bypass=true`, sem
 sessão, sem fragmento e sem seguir redirecionamentos. Não executa o script
-recebido. `closed` é o padrão: exige 404 não HTML. `landing` exige status 200,
-botão de confirmação desabilitado inicialmente, resposta privada e política
-de segurança que corresponda ao script após a normalização do navegador.
+recebido. `closed` e `landing` exigem `no-store`, `no-referrer` e `nosniff`.
+Recusar uma resposta marcada como pública ou com `Age` diferente de zero.
+`closed` é o padrão: exige 404 não HTML sem o sinal de abertura do BFF.
+`landing` exige status 200, botão de confirmação desabilitado inicialmente,
+política de segurança correspondente ao script normalizado pelo navegador e
+`X-QA-Worker-Bypass: true`. O BFF só devolve esse sinal quando recebe uma
+única ocorrência de `ngsw-bypass=true`. Não sintetizar o sinal no proxy.
 Qualquer cookie, redirecionamento, erro de leitura ou divergência reprova
 a checagem. A saída contém só o resultado e a categoria. Código 0 é PASS
 **desta leitura**; qualquer outro código impede avançar.
@@ -53,9 +59,10 @@ anônima (401 JSON, sem cookie ou redirecionamento). Nem isso nem um 404 da
 borda provam desligamento. Não alterar a política de autenticação só para
 obter 404. Correlacionar a resposta com o serviço correto e exigir evidência
 local do bloqueio das duas rotas, da autorização retirada e da saúde do BFF.
-Sem essa comprovação no host, a janela não pode ser declarada fechada. O GET não
-prova a passagem da query até o serviço, o comportamento do worker instalado,
-a rejeição do POST, o uso único nem o encerramento do processo local.
+Sem essa comprovação no host, a janela não pode ser declarada fechada. Na
+abertura, conferir o mesmo GET no BFF e a navegação com o worker anterior
+ativo. A sonda isolada não prova a origem da resposta, o comportamento do
+worker instalado, a rejeição do POST, o uso único nem o fim do processo local.
 
 ## Decisão de liberação
 
@@ -66,6 +73,12 @@ a rejeição do POST, o uso único nem o encerramento do processo local.
   Em navegador com worker anterior e atual, testar o link emitido sem edição
   até o dashboard autenticado, com transporte de e-mail falso. Uma única
   confirmação deve gerar sessão; falha antes do commit não consome o convite.
+- **Operador:** ensaiar em Docker com as revisões exatas do operador e do BFF.
+  Sob a trava do atualizador, garantir posse exclusiva do mesmo diário de e-mail:
+  servidor → comando local → servidor. Não emitir em paralelo, trocar de diário
+  nem reenviar após interrupção. Falha em revogar ou retirar a autorização
+  exige contingência para desativar e retornar só o BFF, preservando marcadores
+  e autorizações de outras operações. Sem prova do resultado, não liberar.
 - **Aplicação:** conferir imagem por digest, plataforma, configuração e digest
   anterior, ausência de migrações ou cargas iniciais pendentes e exclusão de
   atualização concorrente. Limitar a mudança ao BFF. Conferir o proxy real

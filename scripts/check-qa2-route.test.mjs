@@ -9,9 +9,13 @@ const origin = 'https://web.example.invalid';
 const script = 'first();\nsecond();';
 const csp = source => `default-src 'none'; script-src 'sha256-${createHash('sha256').update(source).digest('base64')}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`;
 const html = `<button type="button" id="claim" disabled>Confirmar</button><script>${script}</script>`;
-const headers = {
-  'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+const privateHeaders = {
+  'cache-control': 'no-store',
   'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+};
+const headers = {
+  ...privateHeaders, 'content-type': 'text/html; charset=utf-8',
+  'x-qa-worker-bypass': 'true',
   'content-security-policy': csp(script),
 };
 
@@ -26,7 +30,7 @@ test('uma leitura sem sessão, query pública fixa, TLS verificado, fechado por 
   const calls = [];
   const result = await probe([origin], (url, opts, receive) => {
     calls.push({ url: url.href, opts });
-    return reply(404)(url, opts, receive);
+    return reply(404, privateHeaders)(url, opts, receive);
   });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, `${origin}/api/v1/auth/qa-access?ngsw-bypass=true`);
@@ -58,6 +62,29 @@ test('não aceita fallback Angular, 404 HTML, redirect ou indisponibilidade como
   for (const response of [reply(200, {}, '<app-root/>'), reply(404, headers, html),
     reply(404, { location: '/' }), reply(302), reply(503)]) {
     assert.match(await probe([origin], response), /^FAIL/);
+  }
+});
+
+test('landing exige o sinal único do BFF de que a query chegou intacta', async () => {
+  for (const value of [undefined, '', 'false', 'true, true', 'true, false']) {
+    const response = reply(200, { ...headers, 'x-qa-worker-bypass': value }, html);
+    assert.equal(await probe([origin, 'landing'], response), 'FAIL query-nao-confirmada');
+  }
+  assert.equal(await probe([origin, 'landing'], reply(200, { ...headers, age: '0' }, html)), 'PASS pagina-privada');
+});
+
+test('404 genérico ou contraditório não serve como resposta privada do BFF', async () => {
+  for (const patch of [{ 'cache-control': undefined }, { 'referrer-policy': '' },
+    { 'x-content-type-options': '' }, { 'x-qa-worker-bypass': 'true' }]) {
+    assert.match(await probe([origin], reply(404, { ...privateHeaders, ...patch })), /^FAIL/);
+  }
+  assert.match(await probe([origin], reply(404)), /^FAIL/);
+});
+
+test('não aceita uma resposta guardada em cache como prova da janela atual', async () => {
+  for (const patch of [{ age: '30' }, { age: '1, 0' }, { 'cache-control': 'public, no-store' }]) {
+    assert.match(await probe([origin], reply(404, { ...privateHeaders, ...patch })), /^FAIL/);
+    assert.match(await probe([origin, 'landing'], reply(200, { ...headers, ...patch }, html)), /^FAIL/);
   }
 });
 
