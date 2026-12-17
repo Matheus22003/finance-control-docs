@@ -24,9 +24,15 @@ async function readPage(origin, request) {
 
 function inspect({ status, headers, html }, state) {
   if (headers['set-cookie'] !== undefined || headers.location !== undefined) return 'FAIL efeito-inesperado';
+  // A autenticação padrão pode responder 401 mesmo sem uma rota registrada.
+  if (state === 'denied') {
+    return status === 401 && /^application\/(?:problem\+)?json(?:;|$)/i.test(headers['content-type'] ?? '')
+      ? 'PASS acesso-anonimo-negado' : 'FAIL recusa-nao-comprovada';
+  }
   if (state === 'closed') {
+    if (status === 401) return 'FAIL confirmar-fechamento-no-host';
     return status === 404 && !/text\/html/i.test(headers['content-type'] ?? '') && !/<html\b/i.test(html)
-      ? 'PASS rota-ausente' : 'FAIL ausencia-nao-comprovada';
+      ? 'PASS resposta-404' : 'FAIL ausencia-nao-comprovada';
   }
   if (status !== 200 || !/^text\/html(?:;|$)/i.test(headers['content-type'] ?? '') ||
       !html.includes('<button type="button" id="claim" disabled>')) return 'FAIL pagina-inesperada';
@@ -44,7 +50,7 @@ function inspect({ status, headers, html }, state) {
 
 export async function probe(args, request = get) {
   const [origin, state = 'closed'] = args;
-  if (args.length > 2 || !['closed', 'landing'].includes(state) ||
+  if (args.length > 2 || !['closed', 'denied', 'landing'].includes(state) ||
       !/^https:\/\/[a-z0-9.-]+\/?$/i.test(origin ?? '')) return 'FAIL argumentos';
   try {
     return inspect(await readPage(origin, request), state);

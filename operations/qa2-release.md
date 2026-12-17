@@ -47,8 +47,13 @@ Qualquer cookie, redirecionamento, erro de leitura ou divergência reprova
 a checagem. A saída contém só o resultado e a categoria. Código 0 é PASS
 **desta leitura**; qualquer outro código impede avançar.
 
-Um 404 da borda não prova que o BFF fechou. Correlacionar a resposta com o
-serviço correto, conferir o estado do operador e a saúde do BFF. O GET não
+O BFF pode exigir autenticação mesmo para rotas não registradas. Um 401
+não passa em `closed`. Neste caso, `denied` verifica **somente** a recusa
+anônima (401 JSON, sem cookie ou redirecionamento). Nem isso nem um 404 da
+borda provam desligamento. Não alterar a política de autenticação só para
+obter 404. Correlacionar a resposta com o serviço correto e exigir evidência
+local do bloqueio das duas rotas, da autorização retirada e da saúde do BFF.
+Sem essa comprovação no host, a janela não pode ser declarada fechada. O GET não
 prova a passagem da query até o serviço, o comportamento do worker instalado,
 a rejeição do POST, o uso único nem o encerramento do processo local.
 

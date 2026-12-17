@@ -32,7 +32,7 @@ test('uma leitura sem sessão, query pública fixa, TLS verificado, fechado por 
   assert.equal(calls[0].url, `${origin}/api/v1/auth/qa-access?ngsw-bypass=true`);
   assert.deepEqual(Object.keys(calls[0].opts.headers), ['Accept', 'Cache-Control']);
   assert.equal(calls[0].opts.rejectUnauthorized, true);
-  assert.equal(result, 'PASS rota-ausente');
+  assert.equal(result, 'PASS resposta-404');
   assert.match(await probe([origin], reply(200, headers, html)), /^FAIL/);
 });
 
@@ -43,6 +43,15 @@ test('recusa link, fragmento, usuário, protocolo e modo indevidos antes da rede
     assert.equal(await probe(args, () => { calls++; }), 'FAIL argumentos');
   }
   assert.equal(calls, 0);
+});
+
+test('401 do BFF demonstra recusa anônima, não prova fechamento', async () => {
+  const denied = reply(401, { 'content-type': 'application/problem+json; charset=utf-8' });
+  assert.equal(await probe([origin], denied), 'FAIL confirmar-fechamento-no-host');
+  assert.equal(await probe([origin, 'denied'], denied), 'PASS acesso-anonimo-negado');
+  assert.match(await probe([origin, 'denied'], reply(401, headers, html)), /^FAIL/);
+  assert.match(await probe([origin, 'denied'], reply(200, headers, html)), /^FAIL/);
+  assert.match(await probe([origin, 'landing'], denied), /^FAIL/);
 });
 
 test('não aceita fallback Angular, 404 HTML, redirect ou indisponibilidade como fechamento', async () => {
