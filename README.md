@@ -49,7 +49,7 @@ The diagram describes boundaries, independently of database hosting. Read the [a
 
 ## Stack and trade-offs
 
-Angular 22.2.6 / TypeScript; Expo 58 / React Native 0.88.1; .NET 10; Java 21 / Spring Boot 4.0.3; PostgreSQL 17; Docker Compose; OpenAPI. Exact dependency versions belong to each repository manifest and lockfile. Configured Android/iOS targets do not establish device validation or store publication.
+Angular 22.2.6 runtime with `@angular/build` and `@angular/cli` 22.3.2, TypeScript 6.0.2; Expo 58 / React Native 0.88.1; .NET 10; Java 21 / Spring Boot 4.0.3; PostgreSQL 17; Docker Compose; OpenAPI. Exact dependency versions belong to each repository manifest and lockfile. The internal Android APK 1.0.1 (versionCode 6) was physically validated on Android on 18/12/2026; iOS/APNs validation and store publication remain pending or deferred.
 
 | Decision | Benefit | Constraint |
 |---|---|---|
@@ -82,11 +82,11 @@ This repository checks local Markdown links in [CI](.github/workflows/ci.yml). F
 powershell -NoProfile -File ./scripts/Test-Documentation.ps1
 ```
 
-CI invokes the same script with PowerShell Core (`pwsh`). The validator checks local paths, not external availability, heading fragments, language parity, Mermaid rendering or application behavior. Application workflows separately run web tests/build and Playwright, .NET tests, Maven verification, mobile type checking/tests/Android bundle export, and integrated Compose/E2E. H2 and EF InMemory alone do not prove PostgreSQL behavior; an Android bundle is not an installed APK or an iOS/push smoke test. See [testing strategy](quality/testing.md).
+CI invokes the same script with PowerShell Core (`pwsh`). The validator checks local paths, not external availability, heading fragments, language parity, Mermaid rendering or application behavior. Application workflows separately run web tests/build and Playwright, .NET tests, Maven verification, mobile type checking/tests/Android bundle export, and integrated Compose/E2E. H2 and EF InMemory alone do not prove PostgreSQL behavior; an Android bundle export is not by itself an installed APK or an iOS/push validation; the separate physical validation of internal Android APK 1.0.1 (versionCode 6) is recorded in the Mobile repository. See [testing strategy](quality/testing.md).
 
 ## Deployment and operations
 
-The documented public path is Vercel → zrok → Caddy on ZimaOS → BFF; Finance and Debt remain internal. Local Compose and hosted environments use different database configuration. Consult configuration and operational evidence before changing a deployment. Image publication, green CI and deployment are distinct events. Same-host backups do not protect against losing that host.
+The current deployment runs at zero cost: the Angular SPA is published on Vercel, with the public path Vercel → zrok → Caddy on ZimaOS → BFF, while Finance and Debt remain internal. BFF, Finance and Debt use three local PostgreSQL 17 databases on ZimaOS (`fc_bff`, `fc_finance`, `fc_debt`); Neon is preserved intact only as a reserve, not as the active database. Local Compose and hosted environments use different database configuration. The linked ADRs and guides are historical and may still describe Neon as the active database or earlier rollout stages; read them in context. Consult configuration and operational evidence before changing a deployment. Image publication, green CI and deployment are distinct events. Same-host backups do not protect against losing that host; a full physical reboot of the host remains unverified.
 
 - [Deployment flow](development/deployment-flow.md)
 - [Historical staging rollout](development/staging-rollout.md)
