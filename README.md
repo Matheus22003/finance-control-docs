@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![CI](https://github.com/Matheus22003/finance-control-docs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Matheus22003/finance-control-docs/actions/workflows/ci.yml)
+
 Personal finance and shared expenses connected through one public API. Finance Control combines an Angular web client and an Expo mobile client with a .NET Backend for Frontend (BFF) and independent Finance and Debt services. This repository is the entry point to its architecture, decisions, contracts and operations.
 
 [Web demo](https://finance-control-frontend-gamma.vercel.app/) · [Architecture](architecture/overview.md) · [Demo guide](portfolio/interview-guide.md)
@@ -53,11 +55,11 @@ Angular 22.2.6 runtime with `@angular/build` and `@angular/cli` 22.3.2, TypeScri
 
 | Decision | Benefit | Constraint |
 |---|---|---|
-| One public BFF | Shared identity and client-facing contracts | Availability and aggregation depend on this service |
-| Separate databases | Domain ownership and schema isolation | Cross-service workflows require coordination |
-| REST state and notification hints | Clients can reread authoritative data after reconnecting | Transport and delivery require separate checks |
-| Domain calculations before AI | Financial numbers come from application logic | External explanations still need provider configuration and failure handling |
-| Self-hosted application infrastructure | Control over resources and deployment | Backup, updates and recovery remain operational work |
+| One public BFF | Shared identity and client-facing contracts | Depends on BFF availability |
+| Separate databases | Domain ownership and schema isolation | Cross-service sync needed |
+| REST state and notification hints | Clients can reread authoritative data after reconnecting | Delivery checked separately |
+| Domain calculations before AI | Financial numbers come from application logic | Needs AI provider and fallback |
+| Self-hosted application infrastructure | Control over resources and deployment | Ops owns backup and recovery |
 
 See [architectural rules](architecture/decisions.md) and the ADRs for [original staging](architecture/adr/0001-staging-platform.md), [Vercel/ZimaOS staging](architecture/adr/0002-zimaos-vercel-staging.md) and [notification channels](architecture/adr/0003-multichannel-notifications.md). Historical ADRs and release notes are not a live deployment inventory.
 

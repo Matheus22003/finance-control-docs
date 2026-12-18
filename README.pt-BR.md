@@ -2,6 +2,8 @@
 
 [English](README.md) · [Português (Brasil)](README.pt-BR.md)
 
+[![CI](https://github.com/Matheus22003/finance-control-docs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Matheus22003/finance-control-docs/actions/workflows/ci.yml)
+
 Finanças pessoais e despesas compartilhadas conectadas por uma API pública. O Finance Control integra um cliente web Angular e um cliente mobile Expo a um Backend for Frontend (BFF) em .NET e a serviços independentes Finance e Debt. Este repositório é a entrada para arquitetura, decisões, contratos e operação.
 
 [Demo web](https://finance-control-frontend-gamma.vercel.app/) · [Arquitetura](architecture/overview.md) · [Guia de demonstração](portfolio/interview-guide.md)
@@ -53,11 +55,11 @@ Angular 22.2.6 em runtime, com `@angular/build` e `@angular/cli` 22.3.2, TypeScr
 
 | Decisão | Benefício | Restrição |
 |---|---|---|
-| Um BFF público | Identidade e contratos comuns para clientes | Disponibilidade e agregação dependem desse serviço |
-| Bancos separados | Responsabilidade por domínio e isolamento de schema | Fluxos entre serviços precisam de coordenação |
-| Estado REST e notificações como aviso | Clientes podem reler o dado oficial após reconectar | Transporte e entrega exigem verificações próprias |
-| Cálculos do domínio antes da IA | Números financeiros vêm da lógica da aplicação | Explicações externas ainda exigem configuração do provedor e tratamento de falhas |
-| Infraestrutura própria da aplicação | Controle de recursos e deploy | Backup, atualizações e recuperação continuam como trabalho operacional |
+| Um BFF público | Identidade e contratos comuns para clientes | Depende da disponibilidade do BFF |
+| Bancos separados | Responsabilidade por domínio e isolamento de schema | Exige coordenação entre serviços |
+| Estado REST e notificações como aviso | Clientes podem reler o dado oficial após reconectar | Entrega exige verificação própria |
+| Cálculos do domínio antes da IA | Números financeiros vêm da lógica da aplicação | Exige provedor de IA e fallback |
+| Infraestrutura própria da aplicação | Controle de recursos e deploy | Operação mantém backup e recuperação |
 
 Veja as [regras arquiteturais](architecture/decisions.md) e os ADRs do [staging original](architecture/adr/0001-staging-platform.md), do [staging Vercel/ZimaOS](architecture/adr/0002-zimaos-vercel-staging.md) e dos [canais de notificação](architecture/adr/0003-multichannel-notifications.md). ADRs históricos e notas de release não são inventário de deploy ao vivo.
 
