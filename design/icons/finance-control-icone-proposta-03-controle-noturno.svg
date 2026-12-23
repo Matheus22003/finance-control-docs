@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Proposta 03: Controle, duas linhas do livro-caixa em modo escuro">
+  <defs>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F1B2D"/>
+      <stop offset="1" stop-color="#08111F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.16" r="0.75">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.32"/>
+      <stop offset="0.55" stop-color="#2DD4BF" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aquaFill" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.5" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#14B8A6"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="248" fill="url(#ink)"/>
+  <rect width="1024" height="1024" rx="248" fill="url(#glow)"/>
+  <rect x="3" y="3" width="1018" height="1018" rx="245" fill="none" stroke="url(#rim)" stroke-width="6"/>
+  <rect x="276" y="300" width="472" height="132" rx="66" fill="url(#aquaFill)"/>
+  <circle cx="342" cy="366" r="48" fill="#08111F"/>
+  <rect x="276" y="592" width="472" height="132" rx="66" fill="#2DD4BF" fill-opacity="0.22" stroke="#5EEAD4" stroke-opacity="0.78" stroke-width="8"/>
+  <circle cx="682" cy="658" r="48" fill="#5EEAD4"/>
+</svg>
